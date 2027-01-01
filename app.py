@@ -3,6 +3,8 @@ import shutil
 import nltk
 import streamlit as st
 
+
+
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_NLTK = os.path.join(APP_DIR, "nltk_data")
 NLTK_DIR = os.environ.get("NLTK_DATA_PATH") or os.path.join(os.path.expanduser("~"), "nltk_data")
@@ -11,6 +13,8 @@ os.makedirs(NLTK_DIR, mode=0o700, exist_ok=True)
 os.chmod(NLTK_DIR, 0o700)
 other_nltk_paths = [path for path in nltk.data.path if path not in (REPO_NLTK, NLTK_DIR)]
 nltk.data.path = [NLTK_DIR, *other_nltk_paths]
+
+
 
 for resource, package, bundled_path in (
     ("tokenizers/punkt_tab/english/", "punkt_tab", "tokenizers/punkt_tab"),
