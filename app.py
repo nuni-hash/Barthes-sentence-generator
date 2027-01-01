@@ -1,24 +1,34 @@
 import os
-import tempfile
+import shutil
 import nltk
 import streamlit as st
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_NLTK = os.path.join(APP_DIR, "nltk_data")
-NLTK_DIR = os.environ.get("NLTK_DATA_PATH") or os.path.join(tempfile.gettempdir(), "nltk_data")
+NLTK_DIR = os.environ.get("NLTK_DATA_PATH") or os.path.join(os.path.expanduser("~"), "nltk_data")
 os.environ["NLTK_DATA"] = NLTK_DIR
-os.makedirs(NLTK_DIR, exist_ok=True)
+os.makedirs(NLTK_DIR, mode=0o700, exist_ok=True)
+os.chmod(NLTK_DIR, 0o700)
 other_nltk_paths = [path for path in nltk.data.path if path not in (REPO_NLTK, NLTK_DIR)]
-nltk.data.path = [REPO_NLTK, NLTK_DIR, *other_nltk_paths]
+nltk.data.path = [NLTK_DIR, *other_nltk_paths]
 
-for resource, package in (
-    ("tokenizers/punkt_tab/english/", "punkt_tab"),
-    ("taggers/averaged_perceptron_tagger_eng/", "averaged_perceptron_tagger_eng"),
+for resource, package, bundled_path in (
+    ("tokenizers/punkt_tab/english/", "punkt_tab", "tokenizers/punkt_tab"),
+    (
+        "taggers/averaged_perceptron_tagger_eng/",
+        "averaged_perceptron_tagger_eng",
+        "taggers/averaged_perceptron_tagger_eng",
+    ),
 ):
     try:
         nltk.data.find(resource)
     except LookupError:
-        if not nltk.download(package, download_dir=NLTK_DIR, quiet=True):
+        source = os.path.join(REPO_NLTK, bundled_path)
+        destination = os.path.join(NLTK_DIR, bundled_path)
+        if os.path.isdir(source):
+            os.makedirs(os.path.dirname(destination), mode=0o700, exist_ok=True)
+            shutil.copytree(source, destination, dirs_exist_ok=True)
+        elif not nltk.download(package, download_dir=NLTK_DIR, quiet=True):
             raise RuntimeError(f"Could not download required NLTK resource: {package}")
         nltk.data.find(resource)
 
